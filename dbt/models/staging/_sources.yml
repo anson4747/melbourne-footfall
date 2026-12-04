@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Raw API records stored as JSON by the ingestion layer (schema on read).
+    schema: bronze
+    loaded_at_field: _loaded_at
+    tables:
+      - name: pedestrian_hourly
+        description: Hourly pedestrian counts per sensor, City of Melbourne Pedestrian Counting System.
+      - name: pedestrian_sensor_daily
+        description: Daily totals per sensor, aggregated server side by the City of Melbourne API (long history backfill).
+      - name: pedestrian_city_daily
+        description: Daily totals across all sensors, aggregated server side.
+      - name: sensors
+        description: Sensor location register.
+      - name: weather_daily
+        description: Daily weather for the Melbourne CBD from the Open-Meteo archive.

@@ -1,0 +1,7 @@
+footfall:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('FOOTFALL_WAREHOUSE', '../data/warehouse.duckdb') }}"
+      threads: 4

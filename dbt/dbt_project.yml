@@ -1,0 +1,39 @@
+name: footfall
+version: "1.0.0"
+config-version: 2
+profile: footfall
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Sensors report late and today's numbers are partial, so incremental
+  # runs reprocess this many days behind the current high watermark.
+  lookback_days: 3
+  # A sensor-day with fewer reported hours than this is flagged incomplete.
+  min_hours_for_complete_day: 24
+
+models:
+  footfall:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  footfall:
+    +schema: reference
+    vic_public_holidays:
+      +column_types:
+        holiday_date: date
+        holiday_name: varchar

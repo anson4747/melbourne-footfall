@@ -1,0 +1,33 @@
+name: Live refresh
+
+# Pulls the last week straight from the City of Melbourne and Open-Meteo APIs
+# and runs the full build, proving the live path works end to end.
+on:
+  schedule:
+    - cron: "17 20 * * *"   # 07:17 Melbourne time (AEDT)
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      FOOTFALL_WAREHOUSE: ${{ github.workspace }}/data/warehouse.duckdb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Extract the last 7 days from the live APIs
+        run: python -m ingestion.run extract --start $(date -d '-7 days' +%F)
+      - name: Load landing into bronze
+        run: python -m ingestion.run load
+      - name: dbt build
+        working-directory: dbt
+        run: dbt build --profiles-dir .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: warehouse
+          path: data/warehouse.duckdb
+          retention-days: 7

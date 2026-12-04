@@ -1,0 +1,89 @@
+version: 2
+models:
+- name: stg_pedestrian__hourly
+  description: Typed, deduplicated hourly counts. Grain is sensor x date x hour.
+  columns:
+  - name: location_id
+    data_tests:
+    - not_null
+  - name: hour_of_day
+    data_tests:
+    - not_null
+    - accepted_range:
+        arguments:
+          min_value: 0
+          max_value: 23
+  - name: pedestrian_count
+    data_tests:
+    - not_null
+    - accepted_range:
+        arguments:
+          min_value: 0
+          max_value: 50000
+  data_tests:
+  - dbt_utils_unique_combination:
+      arguments:
+        columns:
+        - location_id
+        - sensing_date
+        - hour_of_day
+- name: stg_pedestrian__sensor_daily
+  description: Server side daily totals per sensor. Grain is sensor x date.
+  columns:
+  - name: pedestrian_count
+    data_tests:
+    - not_null
+    - accepted_range:
+        arguments:
+          min_value: 0
+  data_tests:
+  - dbt_utils_unique_combination:
+      arguments:
+        columns:
+        - location_id
+        - sensing_date
+- name: stg_pedestrian__city_daily
+  columns:
+  - name: sensing_date
+    data_tests:
+    - unique
+    - not_null
+  - name: active_sensor_count
+    data_tests:
+    - not_null
+    - accepted_range:
+        arguments:
+          min_value: 1
+- name: stg_sensors
+  columns:
+  - name: location_id
+    data_tests:
+    - unique
+    - not_null
+  - name: status_code
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - A
+          - I
+  - name: latitude
+    description: Must fall inside greater Melbourne.
+    data_tests:
+    - accepted_range:
+        arguments:
+          min_value: -38.2
+          max_value: -37.5
+- name: stg_weather__daily
+  columns:
+  - name: weather_date
+    data_tests:
+    - unique
+    - not_null
+  - name: rain_mm
+    data_tests:
+    - not_null
+    - accepted_range:
+        arguments:
+          min_value: 0
+          max_value: 300

@@ -1,0 +1,90 @@
+version: 2
+models:
+- name: dim_date
+  description: Calendar with Victorian public holidays and southern hemisphere seasons.
+  columns:
+  - name: date_day
+    data_tests:
+    - unique
+    - not_null
+  - name: day_type
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - Weekday
+          - Weekend
+          - Public holiday
+- name: dim_sensor
+  description: Current version of each sensor (from the SCD2 snapshot).
+  columns:
+  - name: location_id
+    data_tests:
+    - unique
+    - not_null
+- name: fct_footfall_hourly
+  description: Hourly footfall per sensor. Incremental with a lookback window.
+  columns:
+  - name: location_id
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_sensor')
+          field: location_id
+        config:
+          severity: warn
+  - name: day_type
+    data_tests:
+    - not_null
+  data_tests:
+  - dbt_utils_unique_combination:
+      arguments:
+        columns:
+        - location_id
+        - sensing_date
+        - hour_of_day
+- name: fct_footfall_daily
+  description: Daily footfall per sensor, two years of history.
+  columns:
+  - name: day_type
+    data_tests:
+    - not_null
+  data_tests:
+  - dbt_utils_unique_combination:
+      arguments:
+        columns:
+        - location_id
+        - sensing_date
+- name: mart_city_daily
+  description: One row per complete day for the whole CBD, joined to weather and calendar.
+  columns:
+  - name: sensing_date
+    data_tests:
+    - unique
+    - not_null
+  - name: rain_mm
+    description: Every complete day should have weather attached. The weather archive can lag by a day or two,
+      so this warns instead of failing.
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+- name: mart_weather_impact
+  description: Footfall by rain and temperature bucket versus dry or mild days of the same day type.
+- name: mart_hourly_profile
+  description: Average footfall per hour of day by day type.
+- name: mart_sensor_health
+  description: Sensor reliability over the last 28 complete days.
+  columns:
+  - name: health_status
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - Healthy
+          - Degraded
+          - Unreliable
+          - Offline
+- name: mart_sensor_trends
+  description: Busiest sensors and like for like year on year change.
